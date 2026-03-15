@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OPENCLAW — Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/*───────────────────────────────────────────────────────────────
+  DEAD STAR INTERFACE — OpenClaw Command Center
+  Apple Vision Pro spatial + Stripe motion + Linear density
+───────────────────────────────────────────────────────────────*/
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --void: #020408;
+  --surface-1: rgba(255,255,255,0.03);
+  --surface-2: rgba(255,255,255,0.06);
+  --border: rgba(255,255,255,0.08);
+  --border-bright: rgba(255,255,255,0.15);
+  --cyan: #00D9FF;
+  --cyan-dim: rgba(0,217,255,0.12);
+  --violet: #8B5CF6;
+  --violet-dim: rgba(139,92,246,0.12);
+  --green: #10B981;
+  --amber: #F59E0B;
+  --red: #EF4444;
+  --text-primary: rgba(255,255,255,0.92);
+  --text-secondary: rgba(255,255,255,0.45);
+  --text-muted: rgba(255,255,255,0.2);
+  --font-display: 'Syne', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --font-body: 'Outfit', sans-serif;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--void);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 14px;
+  cursor: none;
+}
+
+/* Custom cursor */
+.cursor {
+  position: fixed;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  z-index: 99999;
+  mix-blend-mode: difference;
+}
+.cursor::before, .cursor::after {
+  content: '';
+  position: absolute;
+  background: var(--cyan);
+}
+.cursor::before {
+  width: 1px;
+  height: 12px;
+  left: 5.5px;
+  top: 0;
+}
+.cursor::after {
+  width: 12px;
+  height: 1px;
+  left: 0;
+  top: 5.5px;
+}
+
+/* Noise SVG filter */
+svg.noise-filter { position: absolute; width: 0; height: 0; }
+
+/* Deep space background */
+.space-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse at 20% 50%, rgba(139,92,246,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, rgba(0,217,255,0.06) 0%, transparent 50%),
+    var(--void);
+}
+
+/* Noise overlay */
+.noise-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.35;
+  filter: url(#noise);
+  background: transparent;
+}
+
+/* Star field */
+.star-field {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.star {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  background: white;
+  border-radius: 50%;
+  opacity: 0;
+  animation: starDrift linear infinite;
+}
+@keyframes starDrift {
+  0% { transform: translate(0, 0); opacity: 0; }
+  10% { opacity: var(--star-opacity, 0.4); }
+  90% { opacity: var(--star-opacity, 0.4); }
+  100% { transform: translate(var(--dx, 20px), var(--dy, 10px)); opacity: 0; }
+}
+
+/* ─── App Layout ─── */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  position: relative;
+  z-index: 2;
+  opacity: 0;
+}
+
+/* ─── Header ─── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  height: 64px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(2,4,8,0.8);
+  backdrop-filter: blur(20px) saturate(1.5);
+  transform: translateY(-100%);
+  opacity: 0;
+}
+.header::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), var(--violet), transparent);
+}
+.header-left {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.header-brand {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  color: var(--text-secondary);
+}
+.header-title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+.header-center {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.status-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 14px;
+  background: var(--surface-1);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  letter-spacing: 0.03em;
+  transition: all 0.3s var(--ease-smooth);
+}
+.status-pill:hover {
+  background: var(--surface-2);
+  border-color: var(--border-bright);
+}
+.pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.pill-dot.green { background: var(--green); box-shadow: 0 0 8px var(--green); }
+.pill-dot.cyan { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+.pill-dot.violet { background: var(--violet); box-shadow: 0 0 8px var(--violet); }
+.pill-dot.amber { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+.pill-dot.red { background: var(--red); box-shadow: 0 0 8px var(--red); }
+.pill-dot.pulsing { animation: dotPulse 2s ease-in-out infinite; }
+@keyframes dotPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.5); opacity: 0.3; }
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.header-clock {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-primary);
+  letter-spacing: 0.06em;
+}
+.header-ip {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  padding: 3px 10px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+/* ─── Content Area ─── */
+.content-wrap {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ─── Sidebar ─── */
+.sidebar-toggle {
+  position: fixed;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 40;
+  width: 18px;
+  height: 64px;
+  background: var(--surface-1);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-left: none;
+  border-radius: 0 10px 10px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: none;
+  color: var(--text-muted);
+  font-size: 13px;
+  transition: all 0.3s var(--ease-smooth);
+  opacity: 0;
+}
+.sidebar-toggle:hover {
+  background: var(--surface-2);
+  border-color: var(--border-bright);
+  color: var(--text-secondary);
+  width: 22px;
+}
+
+.sidebar {
+  width: 280px;
+  flex-shrink: 0;
+  background: rgba(2,4,8,0.6);
+  backdrop-filter: blur(20px) saturate(1.5);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  transition: margin-left 0.4s var(--ease-out-expo), opacity 0.3s ease;
+}
+.sidebar.collapsed {
+  margin-left: -280px;
+  opacity: 0;
+}
+.sidebar:not(.collapsed) ~ .sidebar-toggle { left: 280px; }
+.sidebar.collapsed ~ .sidebar-toggle { left: 0; }
+
+.sidebar-section {
+  padding: 20px 20px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-section-title {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.25em;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+  text-transform: uppercase;
+}
+
+.sidebar-project {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  margin-bottom: 4px;
+  border-radius: 10px;
+  transition: background 0.2s ease;
+  cursor: none;
+}
+.sidebar-project:hover {
+  background: var(--surface-2);
+}
+.sidebar-project-icon {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.sidebar-project-info {
+  flex: 1;
+  min-width: 0;
+}
+.sidebar-project-name {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+.sidebar-project-desc {
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sidebar-chip {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+.sidebar-chip.active { background: rgba(16,185,129,0.15); color: var(--green); }
+.sidebar-chip.paused { background: rgba(245,158,11,0.15); color: var(--amber); }
+.sidebar-chip.live { background: var(--cyan-dim); color: var(--cyan); }
+.sidebar-project-arrow {
+  color: var(--text-muted);
+  font-size: 14px;
+  text-decoration: none;
+  transition: color 0.2s, transform 0.2s;
+  flex-shrink: 0;
+  cursor: none;
+}
+.sidebar-project-arrow:hover {
+  color: var(--cyan);
+  transform: translateX(2px);
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+  cursor: none;
+  position: relative;
+  overflow: hidden;
+}
+.sidebar-link::after {
+  content: '';
+  position: absolute;
+  bottom: 6px;
+  left: 10px;
+  right: 10px;
+  height: 1px;
+  background: var(--cyan);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s var(--ease-out-expo);
+}
+.sidebar-link:hover {
+  background: var(--surface-1);
+  color: var(--text-primary);
+}
+.sidebar-link:hover::after {
+  transform: scaleX(1);
+}
+
+.sidebar-device {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.sidebar-device-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.sidebar-device-dot.on { background: var(--green); box-shadow: 0 0 4px var(--green); }
+.sidebar-device-dot.off { background: var(--text-muted); }
+.sidebar-device-name {
+  flex: 1;
+  font-family: var(--font-body);
+}
+.sidebar-device-ip {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+/* ─── Main Content ─── */
+.main {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Agent cards grid */
+.agents-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.agent-card {
+  background: var(--surface-1);
+  backdrop-filter: blur(20px) saturate(1.5);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s var(--ease-smooth);
+  transform: translateY(40px);
+  opacity: 0;
+  cursor: none;
+}
+.agent-card:hover {
+  background: rgba(255,255,255,0.05);
+  border-color: var(--border-bright);
+  transform: scale(1.01) !important;
+}
+.agent-card.online {
+  border-color: rgba(0,217,255,0.25);
+  box-shadow: 0 0 40px rgba(0,217,255,0.08), inset 0 0 40px rgba(0,217,255,0.02);
+}
+.agent-card.online::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 16px;
+  border: 1px solid var(--cyan);
+  opacity: 0.4;
+  animation: breatheBorder 3s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes breatheBorder {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 0.6; }
+}
+.agent-card.idle {
+  border-color: rgba(245,158,11,0.2);
+  box-shadow: 0 0 30px rgba(245,158,11,0.05);
+}
+.agent-card.offline {
+  border-color: rgba(239,68,68,0.15);
+  opacity: 0.7;
+}
+
+.agent-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.agent-status-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+.agent-status-badge .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.agent-card.online .agent-status-badge .dot {
+  background: var(--cyan);
+  box-shadow: 0 0 6px var(--cyan);
+  animation: dotPulse 2s ease-in-out infinite;
+}
+.agent-card.online .agent-status-badge { color: var(--cyan); }
+.agent-card.idle .agent-status-badge .dot {
+  background: var(--amber);
+  box-shadow: 0 0 6px var(--amber);
+}
+.agent-card.idle .agent-status-badge { color: var(--amber); }
+.agent-card.offline .agent-status-badge .dot {
+  background: var(--red);
+  opacity: 0.5;
+}
+.agent-card.offline .agent-status-badge { color: var(--red); opacity: 0.6; }
+
+.agent-expand-btn {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 2px 8px;
+  cursor: none;
+  transition: all 0.2s ease;
+}
+.agent-expand-btn:hover {
+  color: var(--text-secondary);
+  border-color: var(--border-bright);
+  background: var(--surface-2);
+}
+
+.agent-emoji {
+  font-size: 40px;
+  line-height: 1;
+  margin-bottom: 12px;
+}
+.agent-name {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+  margin-bottom: 2px;
+}
+.agent-label {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+}
+.agent-divider {
+  height: 1px;
+  background: var(--border);
+  margin-bottom: 14px;
+}
+.agent-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.8;
+}
+.agent-meta-val {
+  color: var(--text-secondary);
+}
+
+/* Agent card expand */
+.agent-sessions {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.4s var(--ease-out-expo);
+}
+.agent-sessions.open {
+  max-height: 200px;
+}
+.agent-session-entry {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  padding: 4px 0;
+  border-top: 1px solid var(--border);
+}
+
+/* ─── Ticker Bar ─── */
+.ticker-bar {
+  background: var(--surface-1);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  transform: translateX(-100%);
+  opacity: 0;
+}
+.ticker-label {
+  padding: 0 16px;
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: var(--text-muted);
+  border-right: 1px solid var(--border);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.ticker-content {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  position: relative;
+  mask-image: linear-gradient(90deg, transparent 0%, black 5%, black 95%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 5%, black 95%, transparent 100%);
+}
+.ticker-text {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  animation: tickerScroll 40s linear infinite;
+  padding-left: 100%;
+}
+.ticker-text .ticker-agent {
+  font-weight: 500;
+}
+.ticker-text .ticker-agent.trevor { color: var(--cyan); }
+.ticker-text .ticker-agent.polymarket { color: var(--violet); }
+.ticker-text .ticker-agent.brainsto { color: var(--green); }
+.ticker-text .ticker-agent.system { color: var(--amber); }
+.ticker-sep {
+  color: var(--text-muted);
+  margin: 0 14px;
+}
+@keyframes tickerScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-100%); }
+}
+
+/* ─── Bottom Layout ─── */
+.bottom-split {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 16px;
+  flex: 1;
+  min-height: 260px;
+}
+.bottom-left, .bottom-right {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ─── Glass Panel ─── */
+.panel {
+  background: var(--surface-1);
+  backdrop-filter: blur(20px) saturate(1.5);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: all 0.3s var(--ease-smooth);
+  transform: translateY(40px);
+  opacity: 0;
+}
+.panel:hover {
+  background: rgba(255,255,255,0.05);
+  border-color: var(--border-bright);
+}
+.panel-header {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+.panel-header .live-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+  animation: dotPulse 2s ease-in-out infinite;
+}
+
+/* Activity log */
+.log-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 18px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.8;
+  background: rgba(0,0,0,0.3);
+  border-radius: 0 0 16px 16px;
+  min-height: 120px;
+}
+.log-line {
+  white-space: pre-wrap;
+  word-break: break-word;
+  opacity: 0.85;
+}
+.log-line.new {
+  animation: logFlash 0.8s ease;
+}
+@keyframes logFlash {
+  0% { color: var(--cyan); background: var(--cyan-dim); }
+  100% { color: inherit; background: transparent; }
+}
+.log-prefix { font-weight: 500; }
+.log-prefix.trevor { color: var(--cyan); }
+.log-prefix.polymarket { color: var(--violet); }
+.log-prefix.scanner { color: var(--amber); }
+.log-prefix.system { color: var(--green); }
+
+/* LaunchAgents grid */
+.la-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 14px 18px;
+  flex: 1;
+}
+.la-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(0,0,0,0.2);
+  transition: background 0.2s;
+}
+.la-item:hover { background: var(--surface-2); }
+.la-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.la-dot.running { background: var(--green); box-shadow: 0 0 4px var(--green); }
+.la-dot.stopped { background: var(--red); opacity: 0.5; }
+.la-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Portfolio panel */
+.portfolio-body {
+  flex: 1;
+  padding: 18px 22px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.portfolio-title {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text-primary);
+  margin-bottom: 10px;
+}
+.portfolio-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 10px 0;
+}
+.portfolio-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 0;
+}
+.portfolio-label {
+  color: var(--text-muted);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+}
+.portfolio-val {
+  color: var(--text-primary);
+  font-weight: 500;
+  transition: color 0.4s ease;
+}
+.portfolio-val.negative { color: var(--red); }
+.portfolio-val.positive { color: var(--green); }
+.portfolio-val.flash-update {
+  animation: valFlash 0.6s ease;
+}
+@keyframes valFlash {
+  0% { color: var(--cyan); text-shadow: 0 0 10px var(--cyan); }
+  100% { color: inherit; text-shadow: none; }
+}
+
+.portfolio-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 8px 16px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  text-decoration: none;
+  transition: all 0.2s var(--ease-smooth);
+  cursor: none;
+}
+.portfolio-btn:hover {
+  color: var(--cyan);
+  border-color: rgba(0,217,255,0.4);
+  background: var(--cyan-dim);
+}
+.portfolio-btn:active {
+  transform: scale(0.97);
+}
+
+/* Network panel */
+.network-body {
+  flex: 1;
+  padding: 14px 18px;
+}
+
+/* ─── Disconnect banner ─── */
+.disconnect-banner {
+  position: fixed;
+  top: 64px;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  padding: 8px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  background: rgba(239,68,68,0.12);
+  backdrop-filter: blur(10px);
+  color: var(--red);
+  border-bottom: 1px solid rgba(239,68,68,0.25);
+  transform: translateY(-100%);
+  transition: transform 0.4s var(--ease-out-expo);
+}
+.disconnect-banner.show {
+  transform: translateY(0);
+}
+
+/* ─── Custom Scrollbar ─── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+/* ─── Page Load Animations ─── */
+.animate-in-header {
+  animation: slideDownIn 0.6s var(--ease-out-expo) forwards;
+}
+@keyframes slideDownIn {
+  from { transform: translateY(-100%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.animate-in-up {
+  animation: slideUpIn 0.6s var(--ease-out-expo) forwards;
+}
+@keyframes slideUpIn {
+  from { transform: translateY(40px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.animate-in-left {
+  animation: slideLeftIn 0.6s var(--ease-out-expo) forwards;
+}
+@keyframes slideLeftIn {
+  from { transform: translateX(-100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+.animate-fade {
+  animation: fadeIn 0.5s ease forwards;
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ─── Responsive ─── */
+@media (max-width: 1200px) {
+  .agents-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 900px) {
+  .bottom-split { grid-template-columns: 1fr; }
+  .la-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 768px) {
+  html, body { cursor: auto; }
+  .cursor { display: none; }
+  .agents-grid { grid-template-columns: 1fr; }
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: 64px;
+    bottom: 0;
+    z-index: 30;
+    width: 100%;
+    max-width: 320px;
+    border-radius: 0 16px 16px 0;
+  }
+  .sidebar.collapsed {
+    margin-left: -320px;
+  }
+  .sidebar:not(.collapsed) ~ .sidebar-toggle { left: 320px; }
+  .header-title { font-size: 18px; }
+  .header-center { display: none; }
+  .main { padding: 16px; }
+  .la-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 480px) {
+  .agents-grid { grid-template-columns: 1fr; }
+  .la-grid { grid-template-columns: 1fr; }
+  .header-ip { display: none; }
+}
+
+/* ─── Count-up animation helper ─── */
+.count-up {
+  display: inline-block;
+}
+</style>
+</head>
+<body>
+
+<!-- SVG Noise Filter -->
+<svg class="noise-filter">
+  <filter id="noise">
+    <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+  </filter>
+</svg>
+
+<!-- Custom Cursor -->
+<div class="cursor" id="cursor"></div>
+
+<!-- Space Background -->
+<div class="space-bg"></div>
+<div class="star-field" id="starField"></div>
+<div class="noise-overlay"></div>
+
+<!-- Disconnect Banner -->
+<div class="disconnect-banner" id="disconnectBanner">
+  WEBSOCKET DISCONNECTED — RECONNECTING...
+</div>
+
+<div class="app" id="app">
+  <!-- ─── Header ─── -->
+  <header class="header" id="header">
+    <div class="header-left">
+      <span class="header-brand">OPENCLAW</span>
+      <span class="header-title">COMMAND CENTER</span>
+    </div>
+    <div class="header-center">
+      <div class="status-pill" id="gatewayPill">
+        <span class="pill-dot green pulsing" id="gatewayDot"></span>
+        <span id="gatewayLabel">GATEWAY LIVE</span>
+      </div>
+      <div class="status-pill" id="agentsPill">
+        <span class="pill-dot cyan pulsing"></span>
+        <span id="agentsCountLabel">4 AGENTS</span>
+      </div>
+      <div class="status-pill" id="servicesPill">
+        <span class="pill-dot violet pulsing"></span>
+        <span id="servicesCountLabel">8 SERVICES</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="header-clock" id="clock">00:00:00</span>
+      <span class="header-ip">100.83.174.77</span>
+    </div>
+  </header>
+
+  <div class="content-wrap">
+    <!-- ─── Sidebar ─── -->
+    <nav class="sidebar" id="sidebar">
+      <!-- Projects -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">PROJECTS</div>
+        <div class="sidebar-project">
+          <span class="sidebar-project-icon">📊</span>
+          <div class="sidebar-project-info">
+            <div class="sidebar-project-name">PolyFarm</div>
+            <div class="sidebar-project-desc">Prediction market bot</div>
+          </div>
+          <span class="sidebar-chip active">ACTIVE</span>
+          <a href="http://100.83.174.77:8765" target="_blank" rel="noopener" class="sidebar-project-arrow">→</a>
+        </div>
+        <div class="sidebar-project">
+          <span class="sidebar-project-icon">🎬</span>
+          <div class="sidebar-project-info">
+            <div class="sidebar-project-name">GeoFarm</div>
+            <div class="sidebar-project-desc">Geolocation game</div>
+          </div>
+          <span class="sidebar-chip paused">PAUSED</span>
+        </div>
+        <div class="sidebar-project">
+          <span class="sidebar-project-icon">🎛️</span>
+          <div class="sidebar-project-info">
+            <div class="sidebar-project-name">CommandCenter</div>
+            <div class="sidebar-project-desc">This dashboard</div>
+          </div>
+          <span class="sidebar-chip live">LIVE</span>
+        </div>
+      </div>
+
+      <!-- Quick Links -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">QUICK LINKS</div>
+        <a href="http://100.83.174.77:8080" target="_blank" rel="noopener" class="sidebar-link">📁 File Browser</a>
+        <a href="https://raphoc-hub.github.io/polyfarm-dashboard/" target="_blank" rel="noopener" class="sidebar-link">🌐 PolyFarm Public</a>
+        <a href="https://github.com/raphoc-hub/polyfarm" target="_blank" rel="noopener" class="sidebar-link">🐙 GitHub</a>
+      </div>
+
+      <!-- System -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">SYSTEM</div>
+        <div class="sidebar-device">
+          <span class="sidebar-device-dot on" id="tsDot"></span>
+          <span class="sidebar-device-name">Tailscale</span>
+          <span class="sidebar-device-ip">Connected</span>
+        </div>
+        <div class="sidebar-device" style="padding-left: 23px;">
+          <span class="sidebar-device-dot on"></span>
+          <span class="sidebar-device-name">Mac mini</span>
+          <span class="sidebar-device-ip">100.83.174.77</span>
+        </div>
+        <div class="sidebar-device" style="padding-left: 23px;">
+          <span class="sidebar-device-dot on"></span>
+          <span class="sidebar-device-name">iPhone</span>
+          <span class="sidebar-device-ip">100.x.x.x</span>
+        </div>
+        <div class="sidebar-device" style="padding-left: 23px;">
+          <span class="sidebar-device-dot off"></span>
+          <span class="sidebar-device-name">MacBook Air</span>
+          <span class="sidebar-device-ip">offline</span>
+        </div>
+        <div class="sidebar-device" style="margin-top: 8px;">
+          <span class="sidebar-device-dot on" id="gwSidebarDot"></span>
+          <span class="sidebar-device-name">Gateway</span>
+          <span class="sidebar-device-ip" id="gwSidebarLabel">v1.0</span>
+        </div>
+      </div>
+    </nav>
+    <div class="sidebar-toggle" id="sidebarToggle">≡</div>
+
+    <!-- ─── Main Content ─── -->
+    <div class="main" id="mainContent">
+      <!-- Agent Cards -->
+      <div class="agents-grid" id="agentsGrid"></div>
+
+      <!-- Ticker -->
+      <div class="ticker-bar" id="tickerBar">
+        <div class="ticker-label">STREAM</div>
+        <div class="ticker-content">
+          <div class="ticker-text" id="tickerText">
+            <span class="ticker-agent trevor">[TREVOR]</span> Gateway watchdog check passed
+            <span class="ticker-sep">·</span>
+            <span class="ticker-agent polymarket">[POLYMARKET]</span> Scanning active markets
+            <span class="ticker-sep">·</span>
+            <span class="ticker-agent system">[SYSTEM]</span> All services nominal
+            <span class="ticker-sep">·</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Split -->
+      <div class="bottom-split">
+        <div class="bottom-left">
+          <!-- Activity Log -->
+          <div class="panel" id="logPanel" style="flex:1;">
+            <div class="panel-header">
+              <span class="live-dot"></span>
+              LIVE ACTIVITY
+            </div>
+            <div class="log-body" id="logBody">
+              <div class="log-line" style="color:var(--text-muted)">Connecting to gateway...</div>
+            </div>
+          </div>
+
+          <!-- LaunchAgents -->
+          <div class="panel" id="laPanel">
+            <div class="panel-header">LAUNCHAGENTS</div>
+            <div class="la-grid" id="laGrid"></div>
+          </div>
+        </div>
+
+        <div class="bottom-right">
+          <!-- Portfolio -->
+          <div class="panel" id="portfolioPanel">
+            <div class="panel-header">PORTFOLIO</div>
+            <div class="portfolio-body" id="portfolioBody">
+              <div class="portfolio-title">POLYFARM</div>
+              <div class="portfolio-divider"></div>
+              <div class="portfolio-row">
+                <span class="portfolio-label">VALUE</span>
+                <span class="portfolio-val" id="pVal">$81.29</span>
+              </div>
+              <div class="portfolio-row">
+                <span class="portfolio-label">CASH</span>
+                <span class="portfolio-val" id="pCash">$78.60</span>
+              </div>
+              <div class="portfolio-row">
+                <span class="portfolio-label">P&L</span>
+                <span class="portfolio-val negative" id="pPL">-$18.71 ▼</span>
+              </div>
+              <div class="portfolio-row">
+                <span class="portfolio-label">OPEN BETS</span>
+                <span class="portfolio-val" id="pBets">1</span>
+              </div>
+              <div class="portfolio-divider"></div>
+              <div class="portfolio-row">
+                <span class="portfolio-label">WIN RATE</span>
+                <span class="portfolio-val" id="pWinRate">0.0%</span>
+              </div>
+              <a href="https://raphoc-hub.github.io/polyfarm-dashboard/" target="_blank" rel="noopener" class="portfolio-btn">
+                OPEN DASHBOARD →
+              </a>
+            </div>
+          </div>
+
+          <!-- Network -->
+          <div class="panel" id="networkPanel">
+            <div class="panel-header">NETWORK</div>
+            <div class="network-body" id="networkBody">
+              <div class="sidebar-device">
+                <span class="sidebar-device-dot on"></span>
+                <span class="sidebar-device-name">Mac mini</span>
+                <span class="sidebar-device-ip" style="color:var(--text-muted)">100.83.174.77</span>
+              </div>
+              <div class="sidebar-device">
+                <span class="sidebar-device-dot on"></span>
+                <span class="sidebar-device-name">iPhone</span>
+                <span class="sidebar-device-ip" style="color:var(--text-muted)">connected</span>
+              </div>
+              <div class="sidebar-device">
+                <span class="sidebar-device-dot off"></span>
+                <span class="sidebar-device-name">MacBook Air</span>
+                <span class="sidebar-device-ip" style="color:var(--text-muted)">offline</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  DEAD STAR INTERFACE — Runtime
+// ═══════════════════════════════════════════════════════════════
+
+const params = new URLSearchParams(location.search);
+const wsUrl = params.get('ws') || `ws://${location.host}/ws`;
+let ws, lastData = null, reconnectTimer = null;
+const MAX_LOG_LINES = 30;
+let logLines = [];
+let prevScannerLog = '';
+
+// ─── Star Field ───
+(function createStars() {
+  const field = document.getElementById('starField');
+  const count = 200;
+  for (let i = 0; i < count; i++) {
+    const star = document.createElement('div');
+    star.className = 'star';
+    star.style.left = Math.random() * 100 + '%';
+    star.style.top = Math.random() * 100 + '%';
+    const size = Math.random() < 0.1 ? 2 : 1;
+    star.style.width = size + 'px';
+    star.style.height = size + 'px';
+    star.style.setProperty('--star-opacity', (0.15 + Math.random() * 0.5).toFixed(2));
+    star.style.setProperty('--dx', (Math.random() * 40 - 20) + 'px');
+    star.style.setProperty('--dy', (Math.random() * 20 - 10) + 'px');
+    star.style.animationDuration = (60 + Math.random() * 60) + 's';
+    star.style.animationDelay = (-Math.random() * 120) + 's';
+    field.appendChild(star);
+  }
+})();
+
+// ─── Custom Cursor ───
+const cursor = document.getElementById('cursor');
+let cursorVisible = window.matchMedia('(pointer: fine)').matches;
+if (cursorVisible) {
+  document.addEventListener('mousemove', (e) => {
+    cursor.style.left = e.clientX - 6 + 'px';
+    cursor.style.top = e.clientY - 6 + 'px';
+    cursor.style.opacity = '1';
+  });
+  document.addEventListener('mouseleave', () => { cursor.style.opacity = '0'; });
+} else {
+  cursor.style.display = 'none';
+}
+
+// ─── Clock ───
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2, '0');
+  const m = String(now.getMinutes()).padStart(2, '0');
+  const s = String(now.getSeconds()).padStart(2, '0');
+  document.getElementById('clock').textContent = `${h}:${m}:${s}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ─── Sidebar Toggle ───
+document.getElementById('sidebarToggle').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.toggle('collapsed');
+});
+
+// ─── Time Formatting ───
+function fmtAgo(secs) {
+  if (secs >= 86400) return Math.floor(secs / 86400) + 'd ago';
+  if (secs >= 3600) return Math.floor(secs / 3600) + 'h ago';
+  if (secs >= 60) return Math.floor(secs / 60) + 'm ago';
+  if (secs <= 5) return 'just now';
+  return secs + 's ago';
+}
+
+// ─── Agent Config ───
+const agentConfig = {
+  trevor: { emoji: '🦾', label: 'Main Agent', color: 'cyan' },
+  polymarket: { emoji: '📈', label: 'PolyFarm Scanner', color: 'violet' },
+  raphassist: { emoji: '🧠', label: 'Personal Assistant', color: 'green' },
+  travis: { emoji: '⚡', label: 'Dev Agent', color: 'amber' }
+};
+
+const agentOrder = ['trevor', 'polymarket', 'raphassist', 'travis'];
+
+// ─── Default Data ───
+let currentAgents = {
+  trevor: { status: 'online', last_active_ago: 0, task: 'Monitoring systems', label: 'MAIN AGENT' },
+  polymarket: { status: 'online', last_active_ago: 120, task: 'Scanning markets', label: 'POLYMARKET' },
+  raphassist: { status: 'idle', last_active_ago: 21600, task: null, label: 'RAPHASSIST' },
+  travis: { status: 'idle', last_active_ago: 172800, task: null, label: 'DEV AGENT' }
+};
+
+const defaultLaunchAgents = {
+  'com.openclaw.polyfarm': 'running',
+  'com.openclaw.polyfarm-dashboard': 'running',
+  'com.openclaw.polyfarm-monitor': 'running',
+  'com.openclaw.screen-watcher': 'running',
+  'com.openclaw.polyfarm-ngrok': 'running',
+  'com.openclaw.command-center': 'running',
+  'com.openclaw.gateway-watchdog': 'running',
+  'com.openclaw.fileserver': 'running'
+};
+
+// ─── Render Agents ───
+function renderAgents(agents) {
+  const grid = document.getElementById('agentsGrid');
+  let html = '';
+  for (const key of agentOrder) {
+    const a = agents[key];
+    if (!a) continue;
+    const cfg = agentConfig[key] || { emoji: '🤖', label: '', color: 'cyan' };
+    const displayName = key === 'raphassist' ? 'BRAINSTO' : key.toUpperCase();
+    html += `
+      <div class="agent-card ${a.status}" data-agent="${key}">
+        <div class="agent-card-top">
+          <div class="agent-status-badge">
+            <span class="dot"></span>
+            ${a.status.toUpperCase()}
+          </div>
+          <button class="agent-expand-btn" onclick="toggleAgentExpand(this)">expand</button>
+        </div>
+        <div class="agent-emoji">${cfg.emoji}</div>
+        <div class="agent-name">${displayName}</div>
+        <div class="agent-label">${cfg.label}</div>
+        <div class="agent-divider"></div>
+        <div class="agent-meta">
+          <div>Last active <span class="agent-meta-val agent-ago">${fmtAgo(a.last_active_ago)}</span></div>
+          <div>Task <span class="agent-meta-val">${a.task || '—'}</span></div>
+        </div>
+        <div class="agent-sessions"></div>
+      </div>`;
+  }
+  grid.innerHTML = html;
+
+  // Re-trigger stagger animation
+  const cards = grid.querySelectorAll('.agent-card');
+  cards.forEach((card, i) => {
+    card.style.animation = `slideUpIn 0.6s ${0.5 + i * 0.08}s var(--ease-out-expo) forwards`;
+  });
+}
+
+function toggleAgentExpand(btn) {
+  const sessions = btn.closest('.agent-card').querySelector('.agent-sessions');
+  sessions.classList.toggle('open');
+  btn.textContent = sessions.classList.contains('open') ? 'collapse' : 'expand';
+}
+
+// ─── Render LaunchAgents ───
+function renderLaunchAgents(la) {
+  const grid = document.getElementById('laGrid');
+  let html = '';
+  const sorted = Object.entries(la).sort((a, b) => a[0].localeCompare(b[0]));
+  for (const [label, status] of sorted) {
+    const short = label.replace('com.openclaw.', '');
+    html += `
+      <div class="la-item">
+        <span class="la-dot ${status === 'running' ? 'running' : 'stopped'}"></span>
+        <span class="la-name">${short}</span>
+      </div>`;
+  }
+  grid.innerHTML = html;
+
+  // Update services count in header
+  const running = Object.values(la).filter(v => v === 'running').length;
+  document.getElementById('servicesCountLabel').textContent = `${running} SERVICES`;
+}
+
+// ─── Render Portfolio ───
+function renderPortfolio(p) {
+  const plClass = p.pl >= 0 ? 'positive' : 'negative';
+  const plArrow = p.pl >= 0 ? '▲' : '▼';
+
+  const valEl = document.getElementById('pVal');
+  const cashEl = document.getElementById('pCash');
+  const plEl = document.getElementById('pPL');
+  const betsEl = document.getElementById('pBets');
+
+  // Flash animation
+  [valEl, cashEl, plEl, betsEl].forEach(el => {
+    el.classList.add('flash-update');
+    setTimeout(() => el.classList.remove('flash-update'), 600);
+  });
+
+  valEl.textContent = '$' + p.value.toFixed(2);
+  cashEl.textContent = '$' + p.cash.toFixed(2);
+  plEl.textContent = (p.pl >= 0 ? '+' : '') + '$' + p.pl.toFixed(2) + ' ' + plArrow;
+  plEl.className = 'portfolio-val ' + plClass;
+  betsEl.textContent = p.open_bets;
+}
+
+// ─── Render Gateway ───
+function renderGateway(gw) {
+  const dot = document.getElementById('gatewayDot');
+  const label = document.getElementById('gatewayLabel');
+  const sDot = document.getElementById('gwSidebarDot');
+  const sLabel = document.getElementById('gwSidebarLabel');
+
+  if (gw) {
+    dot.className = 'pill-dot green pulsing';
+    label.textContent = 'GATEWAY LIVE';
+    sDot.className = 'sidebar-device-dot on';
+    sLabel.textContent = 'LIVE';
+  } else {
+    dot.className = 'pill-dot red';
+    label.textContent = 'GATEWAY DOWN';
+    sDot.className = 'sidebar-device-dot off';
+    sLabel.textContent = 'DOWN';
+  }
+}
+
+// ─── Activity Log ───
+function updateLog(scannerLog) {
+  if (!scannerLog || scannerLog === prevScannerLog) return;
+  prevScannerLog = scannerLog;
+  const newLines = scannerLog.split('\n').filter(l => l.trim());
+  for (const line of newLines) {
+    if (!logLines.includes(line)) {
+      logLines.push(line);
+    }
+  }
+  while (logLines.length > MAX_LOG_LINES) logLines.shift();
+  const el = document.getElementById('logBody');
+  el.innerHTML = logLines.map((l, i) => {
+    const isNew = i === logLines.length - 1;
+    return `<div class="log-line${isNew ? ' new' : ''}">${escHtml(l)}</div>`;
+  }).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+function escHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// ─── Ticker ───
+function updateTicker(data) {
+  const parts = [];
+  const agents = data.agents || {};
+  const online = Object.keys(agents).filter(k => agents[k].status === 'online');
+
+  for (const name of online) {
+    const a = agents[name];
+    if (a.task) {
+      const displayName = name === 'raphassist' ? 'BRAINSTO' : name.toUpperCase();
+      const colorClass = agentConfig[name]?.color || 'cyan';
+      parts.push(`<span class="ticker-agent ${name}">[${displayName}]</span> ${escHtml(a.task)}`);
+    }
+  }
+
+  if (data.gateway) parts.push(`<span class="ticker-agent system">[SYSTEM]</span> Gateway operational`);
+  if (data.portfolio) {
+    parts.push(`<span class="ticker-agent system">[PORTFOLIO]</span> $${data.portfolio.value.toFixed(2)} · P&L $${data.portfolio.pl.toFixed(2)}`);
+  }
+
+  const running = Object.values(data.launchagents || {}).filter(v => v === 'running').length;
+  const total = Object.keys(data.launchagents || {}).length;
+  parts.push(`<span class="ticker-agent system">[SERVICES]</span> ${running}/${total} running`);
+
+  const now = new Date(data.ts * 1000);
+  const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  parts.push(`<span class="ticker-agent system">[${timeStr}]</span> Last update`);
+
+  document.getElementById('tickerText').innerHTML = parts.join('<span class="ticker-sep">·</span>') + '<span class="ticker-sep">·</span>';
+}
+
+// ─── Agents Count ───
+function updateAgentsCount(agents) {
+  const online = Object.values(agents).filter(a => a.status === 'online').length;
+  document.getElementById('agentsCountLabel').textContent = `${online} AGENTS`;
+}
+
+// ─── Live Ago Counter ───
+setInterval(() => {
+  document.querySelectorAll('.agent-card').forEach(card => {
+    const key = card.dataset.agent;
+    if (!lastData || !lastData.agents[key]) return;
+    const a = lastData.agents[key];
+    const elapsed = a.last_active_ago + Math.floor((Date.now() / 1000) - lastData.ts);
+    const agoEl = card.querySelector('.agent-ago');
+    if (agoEl) agoEl.textContent = fmtAgo(Math.max(0, elapsed));
+  });
+}, 1000);
+
+// ─── WebSocket ───
+function setWsStatus(state) {
+  const banner = document.getElementById('disconnectBanner');
+  banner.className = 'disconnect-banner' + (state === 'disconnected' ? ' show' : '');
+}
+
+function connect() {
+  setWsStatus('connecting');
+  try {
+    ws = new WebSocket(wsUrl);
+  } catch (e) {
+    setWsStatus('disconnected');
+    return;
+  }
+
+  ws.onopen = () => {
+    setWsStatus('live');
+    if (reconnectTimer) { clearInterval(reconnectTimer); reconnectTimer = null; }
+  };
+
+  ws.onmessage = (evt) => {
+    try {
+      const data = JSON.parse(evt.data);
+      lastData = data;
+      currentAgents = data.agents || currentAgents;
+      renderAgents(currentAgents);
+      renderLaunchAgents(data.launchagents || {});
+      renderGateway(data.gateway);
+      renderPortfolio(data.portfolio || { value: 0, cash: 0, pl: 0, open_bets: 0 });
+      updateLog(data.scanner_log);
+      updateTicker(data);
+      updateAgentsCount(currentAgents);
+    } catch (e) {
+      console.error('Parse error:', e);
+    }
+  };
+
+  ws.onclose = () => {
+    setWsStatus('disconnected');
+    if (!reconnectTimer) {
+      reconnectTimer = setInterval(connect, 3000);
+    }
+  };
+
+  ws.onerror = () => { ws.close(); };
+}
+
+// ─── Panel Parallax Tilt ───
+document.addEventListener('mousemove', (e) => {
+  const panels = document.querySelectorAll('.agent-card, .panel');
+  panels.forEach(panel => {
+    const rect = panel.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const dx = (e.clientX - cx) / rect.width;
+    const dy = (e.clientY - cy) / rect.height;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist < 2) {
+      const rotY = dx * 2;
+      const rotX = -dy * 2;
+      panel.style.transform = `perspective(800px) rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+    } else {
+      panel.style.transform = '';
+    }
+  });
+});
+
+// ─── Page Load Sequence ───
+function bootSequence() {
+  const app = document.getElementById('app');
+  const header = document.getElementById('header');
+  const sidebar = document.getElementById('sidebar');
+  const toggle = document.getElementById('sidebarToggle');
+  const tickerBar = document.getElementById('tickerBar');
+
+  // 0ms: app visible
+  app.style.opacity = '1';
+
+  // 200ms: header
+  setTimeout(() => {
+    header.classList.add('animate-in-header');
+  }, 200);
+
+  // 400ms: sidebar toggle
+  setTimeout(() => {
+    toggle.style.animation = 'fadeIn 0.4s ease forwards';
+  }, 400);
+
+  // 500-800ms: agent cards (handled in renderAgents via stagger)
+  setTimeout(() => {
+    renderAgents(currentAgents);
+    renderLaunchAgents(defaultLaunchAgents);
+  }, 500);
+
+  // 900ms: ticker
+  setTimeout(() => {
+    tickerBar.style.animation = 'slideLeftIn 0.6s var(--ease-out-expo) forwards';
+  }, 900);
+
+  // 1000-1200ms: bottom panels
+  const bottomPanels = document.querySelectorAll('.panel');
+  bottomPanels.forEach((p, i) => {
+    setTimeout(() => {
+      p.style.animation = `slideUpIn 0.6s var(--ease-out-expo) forwards`;
+    }, 1000 + i * 100);
+  });
+
+  // 1300ms: WebSocket
+  setTimeout(connect, 1300);
+}
+
+// ─── Button Press Effect ───
+document.addEventListener('mousedown', (e) => {
+  const btn = e.target.closest('.portfolio-btn, .agent-expand-btn, .sidebar-project-arrow, .sidebar-toggle');
+  if (btn) {
+    btn.style.transform = 'scale(0.97)';
+    setTimeout(() => { btn.style.transform = ''; }, 150);
+  }
+});
+
+// ─── Init ───
+bootSequence();
+</script>
+</body>
+</html>
