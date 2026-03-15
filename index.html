@@ -39,7 +39,10 @@
 html, body {
   height: 100%;
   overflow: hidden;
-  background: var(--void);
+  background:
+    radial-gradient(ellipse at 20% 50%, rgba(139,92,246,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, rgba(0,217,255,0.06) 0%, transparent 50%),
+    var(--void);
   color: var(--text-primary);
   font-family: var(--font-body);
   font-size: 14px;
@@ -47,31 +50,9 @@ html, body {
 }
 
 /* Custom cursor */
-.cursor {
-  position: fixed;
-  width: 12px;
-  height: 12px;
-  pointer-events: none;
-  z-index: 99999;
-  mix-blend-mode: difference;
-}
-.cursor::before, .cursor::after {
-  content: '';
-  position: absolute;
-  background: var(--cyan);
-}
-.cursor::before {
-  width: 1px;
-  height: 12px;
-  left: 5.5px;
-  top: 0;
-}
-.cursor::after {
-  width: 12px;
-  height: 1px;
-  left: 0;
-  top: 5.5px;
-}
+* { cursor: none !important; }
+#cursor { position: fixed; width: 12px; height: 12px; border: 1.5px solid #00D9FF; border-radius: 50%; pointer-events: none; z-index: 99999; transform: translate(-50%,-50%); transition: transform 0.1s ease; mix-blend-mode: difference; }
+#cursor-dot { position: fixed; width: 4px; height: 4px; background: #00D9FF; border-radius: 50%; pointer-events: none; z-index: 99999; transform: translate(-50%,-50%); }
 
 /* Noise SVG filter */
 svg.noise-filter { position: absolute; width: 0; height: 0; }
@@ -108,18 +89,13 @@ svg.noise-filter { position: absolute; width: 0; height: 0; }
 }
 .star {
   position: absolute;
-  width: 1px;
-  height: 1px;
   background: white;
   border-radius: 50%;
-  opacity: 0;
-  animation: starDrift linear infinite;
+  animation: drift linear infinite;
 }
-@keyframes starDrift {
-  0% { transform: translate(0, 0); opacity: 0; }
-  10% { opacity: var(--star-opacity, 0.4); }
-  90% { opacity: var(--star-opacity, 0.4); }
-  100% { transform: translate(var(--dx, 20px), var(--dy, 10px)); opacity: 0; }
+@keyframes drift {
+  from { transform: translateY(0) translateX(0); }
+  to { transform: translateY(-100vh) translateX(20px); }
 }
 
 /* ─── App Layout ─── */
@@ -145,6 +121,8 @@ svg.noise-filter { position: absolute; width: 0; height: 0; }
   z-index: 50;
   background: rgba(2,4,8,0.8);
   backdrop-filter: blur(20px) saturate(1.5);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  overflow: hidden;
   transform: translateY(-100%);
   opacity: 0;
 }
@@ -281,6 +259,7 @@ svg.noise-filter { position: absolute; width: 0; height: 0; }
   flex-shrink: 0;
   background: rgba(2,4,8,0.6);
   backdrop-filter: blur(20px) saturate(1.5);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
   border-right: 1px solid var(--border);
   overflow-y: auto;
   transition: margin-left 0.4s var(--ease-out-expo), opacity 0.3s ease;
@@ -430,6 +409,7 @@ svg.noise-filter { position: absolute; width: 0; height: 0; }
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
+  max-width: 100%;
   padding: 24px 28px;
   display: flex;
   flex-direction: column;
@@ -444,8 +424,9 @@ svg.noise-filter { position: absolute; width: 0; height: 0; }
 }
 
 .agent-card {
-  background: var(--surface-1);
+  background: rgba(255,255,255,0.04);
   backdrop-filter: blur(20px) saturate(1.5);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 20px;
@@ -455,6 +436,7 @@ svg.noise-filter { position: absolute; width: 0; height: 0; }
   transform: translateY(40px);
   opacity: 0;
   cursor: none;
+  min-width: 0;
 }
 .agent-card:hover {
   background: rgba(255,255,255,0.05);
@@ -462,22 +444,13 @@ svg.noise-filter { position: absolute; width: 0; height: 0; }
   transform: scale(1.01) !important;
 }
 .agent-card.online {
-  border-color: rgba(0,217,255,0.25);
-  box-shadow: 0 0 40px rgba(0,217,255,0.08), inset 0 0 40px rgba(0,217,255,0.02);
+  border-color: rgba(0,217,255,0.3);
+  box-shadow: 0 0 30px rgba(0,217,255,0.15), 0 0 60px rgba(0,217,255,0.05), inset 0 1px 0 rgba(255,255,255,0.1);
+  animation: pulse-border 2s ease-in-out infinite;
 }
-.agent-card.online::before {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: 16px;
-  border: 1px solid var(--cyan);
-  opacity: 0.4;
-  animation: breatheBorder 3s ease-in-out infinite;
-  pointer-events: none;
-}
-@keyframes breatheBorder {
-  0%, 100% { opacity: 0.2; }
-  50% { opacity: 0.6; }
+@keyframes pulse-border {
+  0%, 100% { border-color: rgba(0,217,255,0.3); }
+  50% { border-color: rgba(0,217,255,0.8); }
 }
 .agent-card.idle {
   border-color: rgba(245,158,11,0.2);
@@ -632,8 +605,8 @@ svg.noise-filter { position: absolute; width: 0; height: 0; }
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--text-secondary);
-  animation: tickerScroll 40s linear infinite;
-  padding-left: 100%;
+  animation: scroll-left 30s linear infinite;
+  white-space: nowrap;
 }
 .ticker-text .ticker-agent {
   font-weight: 500;
@@ -646,9 +619,9 @@ svg.noise-filter { position: absolute; width: 0; height: 0; }
   color: var(--text-muted);
   margin: 0 14px;
 }
-@keyframes tickerScroll {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-100%); }
+@keyframes scroll-left {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
 }
 
 /* ─── Bottom Layout ─── */
@@ -667,8 +640,9 @@ svg.noise-filter { position: absolute; width: 0; height: 0; }
 
 /* ─── Glass Panel ─── */
 .panel {
-  background: var(--surface-1);
+  background: rgba(255,255,255,0.04);
   backdrop-filter: blur(20px) saturate(1.5);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
   border: 1px solid var(--border);
   border-radius: 16px;
   display: flex;
@@ -811,6 +785,8 @@ svg.noise-filter { position: absolute; width: 0; height: 0; }
   0% { color: var(--cyan); text-shadow: 0 0 10px var(--cyan); }
   100% { color: inherit; text-shadow: none; }
 }
+@keyframes flash { 0%,100% { color: inherit; } 50% { color: #00D9FF; text-shadow: 0 0 20px rgba(0,217,255,0.8); } }
+.flash { animation: flash 0.6s ease; }
 
 .portfolio-btn {
   display: inline-flex;
@@ -940,6 +916,10 @@ svg.noise-filter { position: absolute; width: 0; height: 0; }
   .header-ip { display: none; }
 }
 
+/* ─── Animate-in ─── */
+.animate-in { opacity: 0; transform: translateY(30px); transition: opacity 0.6s cubic-bezier(0.16,1,0.3,1), transform 0.6s cubic-bezier(0.16,1,0.3,1); }
+.animate-in.visible { opacity: 1; transform: translateY(0); }
+
 /* ─── Count-up animation helper ─── */
 .count-up {
   display: inline-block;
@@ -957,7 +937,8 @@ svg.noise-filter { position: absolute; width: 0; height: 0; }
 </svg>
 
 <!-- Custom Cursor -->
-<div class="cursor" id="cursor"></div>
+<div id="cursor"></div>
+<div id="cursor-dot"></div>
 
 <!-- Space Background -->
 <div class="space-bg"></div>
@@ -1085,6 +1066,12 @@ svg.noise-filter { position: absolute; width: 0; height: 0; }
             <span class="ticker-sep">·</span>
             <span class="ticker-agent system">[SYSTEM]</span> All services nominal
             <span class="ticker-sep">·</span>
+            <span class="ticker-agent trevor">[TREVOR]</span> Gateway watchdog check passed
+            <span class="ticker-sep">·</span>
+            <span class="ticker-agent polymarket">[POLYMARKET]</span> Scanning active markets
+            <span class="ticker-sep">·</span>
+            <span class="ticker-agent system">[SYSTEM]</span> All services nominal
+            <span class="ticker-sep">·</span>
           </div>
         </div>
       </div>
@@ -1177,7 +1164,7 @@ svg.noise-filter { position: absolute; width: 0; height: 0; }
 // ═══════════════════════════════════════════════════════════════
 
 const params = new URLSearchParams(location.search);
-const wsUrl = params.get('ws') || `ws://${location.host}/ws`;
+const wsUrl = params.get('ws') || "ws://100.83.174.77:8766/ws";
 let ws, lastData = null, reconnectTimer = null;
 const MAX_LOG_LINES = 30;
 let logLines = [];
@@ -1185,38 +1172,29 @@ let prevScannerLog = '';
 
 // ─── Star Field ───
 (function createStars() {
-  const field = document.getElementById('starField');
-  const count = 200;
+  const count = 150;
   for (let i = 0; i < count; i++) {
     const star = document.createElement('div');
     star.className = 'star';
-    star.style.left = Math.random() * 100 + '%';
-    star.style.top = Math.random() * 100 + '%';
-    const size = Math.random() < 0.1 ? 2 : 1;
+    const size = 1 + Math.random() * 2;
     star.style.width = size + 'px';
     star.style.height = size + 'px';
-    star.style.setProperty('--star-opacity', (0.15 + Math.random() * 0.5).toFixed(2));
-    star.style.setProperty('--dx', (Math.random() * 40 - 20) + 'px');
-    star.style.setProperty('--dy', (Math.random() * 20 - 10) + 'px');
-    star.style.animationDuration = (60 + Math.random() * 60) + 's';
+    star.style.left = Math.random() * 100 + '%';
+    star.style.top = Math.random() * 100 + '%';
+    star.style.opacity = (0.3 + Math.random() * 0.5).toFixed(2);
+    star.style.animationDuration = (40 + Math.random() * 80) + 's';
     star.style.animationDelay = (-Math.random() * 120) + 's';
-    field.appendChild(star);
+    document.body.appendChild(star);
   }
 })();
 
 // ─── Custom Cursor ───
-const cursor = document.getElementById('cursor');
-let cursorVisible = window.matchMedia('(pointer: fine)').matches;
-if (cursorVisible) {
-  document.addEventListener('mousemove', (e) => {
-    cursor.style.left = e.clientX - 6 + 'px';
-    cursor.style.top = e.clientY - 6 + 'px';
-    cursor.style.opacity = '1';
-  });
-  document.addEventListener('mouseleave', () => { cursor.style.opacity = '0'; });
-} else {
-  cursor.style.display = 'none';
-}
+document.addEventListener('mousemove', e => {
+  document.getElementById('cursor').style.left = e.clientX + 'px';
+  document.getElementById('cursor').style.top = e.clientY + 'px';
+  document.getElementById('cursor-dot').style.left = e.clientX + 'px';
+  document.getElementById('cursor-dot').style.top = e.clientY + 'px';
+});
 
 // ─── Clock ───
 function updateClock() {
@@ -1348,8 +1326,8 @@ function renderPortfolio(p) {
 
   // Flash animation
   [valEl, cashEl, plEl, betsEl].forEach(el => {
-    el.classList.add('flash-update');
-    setTimeout(() => el.classList.remove('flash-update'), 600);
+    el.classList.add('flash');
+    setTimeout(() => el.classList.remove('flash'), 600);
   });
 
   valEl.textContent = '$' + p.value.toFixed(2);
@@ -1430,7 +1408,8 @@ function updateTicker(data) {
   const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   parts.push(`<span class="ticker-agent system">[${timeStr}]</span> Last update`);
 
-  document.getElementById('tickerText').innerHTML = parts.join('<span class="ticker-sep">·</span>') + '<span class="ticker-sep">·</span>';
+  const content = parts.join('<span class="ticker-sep">·</span>') + '<span class="ticker-sep">·</span>';
+  document.getElementById('tickerText').innerHTML = content + content;
 }
 
 // ─── Agents Count ───
@@ -1569,6 +1548,12 @@ document.addEventListener('mousedown', (e) => {
     btn.style.transform = 'scale(0.97)';
     setTimeout(() => { btn.style.transform = ''; }, 150);
   }
+});
+
+// ─── Animate-in stagger ───
+document.addEventListener('DOMContentLoaded', () => {
+  const els = document.querySelectorAll('.animate-in');
+  els.forEach((el, i) => setTimeout(() => el.classList.add('visible'), 300 + i * 150));
 });
 
 // ─── Init ───
